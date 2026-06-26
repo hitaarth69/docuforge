@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📄 DocuForge - Free Document Suite</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    
+    <!-- Import Map for all libraries -->
+    <script type="importmap">
+        {
+            "imports": {
+                "pdfjs-dist": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/+esm",
+                "pdfjs-dist/": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/",
+                "mammoth": "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/+esm",
+                "pdf-lib": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm",
+                "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm",
+                "@xenova/transformers": "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm"
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="app">
+        <!-- Top Toolbar -->
+        <header class="toolbar">
+            <div class="toolbar-left">
+                <h1>📄 DocuForge</h1>
+                <span class="badge">Free • Offline AI</span>
+            </div>
+            <div class="toolbar-center">
+                <button id="upload-btn" class="tool-btn primary">📤 Upload</button>
+                <input type="file" id="file-input" accept=".pdf,.docx,.txt,.md" style="display:none;" multiple />
+                <span id="doc-title" class="doc-title">No document loaded</span>
+            </div>
+            <div class="toolbar-right">
+                <button id="save-btn" class="tool-btn">💾 Save</button>
+                <button id="export-pdf-btn" class="tool-btn">📄 Export PDF</button>
+                <button id="export-backup-btn" class="tool-btn">📦 Backup</button>
+                <button id="import-backup-btn" class="tool-btn">📥 Restore</button>
+                <button id="theme-toggle" class="tool-btn">🌙</button>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <div class="main-layout">
+            <!-- Left: Thumbnails / Document List -->
+            <aside class="sidebar-left" id="sidebar-left">
+                <div class="sidebar-header">
+                    <span>📑 Pages</span>
+                    <button id="toggle-thumbnails" class="tool-btn small">⊟</button>
+                </div>
+                <div id="thumbnail-container" class="thumbnail-container">
+                    <p style="color:var(--text-muted);font-size:0.8rem;padding:1rem;">Upload a document to see pages.</p>
+                </div>
+            </aside>
+
+            <!-- Center: Document Viewer -->
+            <main class="viewer" id="viewer">
+                <div id="document-container" class="document-container">
+                    <div class="empty-state">
+                        <span style="font-size:4rem;">📄</span>
+                        <h3>Drop a document here</h3>
+                        <p>Supports PDF, DOCX, TXT, and Markdown</p>
+                        <button id="upload-empty-btn" class="tool-btn primary" style="margin-top:1rem;">Upload Document</button>
+                    </div>
+                </div>
+                <!-- Search Bar (hidden by default) -->
+                <div id="search-bar" class="search-bar" style="display:none;">
+                    <input type="text" id="search-input" placeholder="Search in document..." />
+                    <button id="search-next-btn">Next</button>
+                    <button id="search-prev-btn">Prev</button>
+                    <button id="search-close-btn">✕</button>
+                    <span id="search-count" style="font-size:0.7rem;color:var(--text-muted);"></span>
+                </div>
+            </main>
+
+            <!-- Right: Annotations & AI Panel -->
+            <aside class="sidebar-right" id="sidebar-right">
+                <div class="panel-tabs">
+                    <button class="panel-tab active" data-panel="annotations">✏️ Annotations</button>
+                    <button class="panel-tab" data-panel="ai">🧠 AI</button>
+                    <button class="panel-tab" data-panel="ocr">🔬 OCR</button>
+                </div>
+
+                <!-- Annotations Panel -->
+                <div class="panel-content active" id="panel-annotations">
+                    <div class="annotation-tools">
+                        <button class="tool-btn annotate-btn" data-action="highlight" title="Highlight">🟨</button>
+                        <button class="tool-btn annotate-btn" data-action="underline" title="Underline">🟦</button>
+                        <button class="tool-btn annotate-btn" data-action="strikethrough" title="Strikethrough">🟥</button>
+                        <button class="tool-btn annotate-btn" data-action="note" title="Sticky Note">📌</button>
+                        <button id="clear-annotations-btn" class="tool-btn small" style="color:var(--danger);">Clear All</button>
+                    </div>
+                    <div id="annotation-list" class="annotation-list">
+                        <p style="color:var(--text-muted);font-size:0.8rem;">Select text in the document to annotate.</p>
+                    </div>
+                </div>
+
+                <!-- AI Panel -->
+                <div class="panel-content" id="panel-ai">
+                    <div style="display:flex; gap:0.3rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+                        <button id="ai-summarize-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">📝 Summarize</button>
+                        <button id="ai-extract-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">🏷️ Extract Clauses</button>
+                        <button id="ai-compare-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">⚖️ Compare Docs</button>
+                    </div>
+                    <div style="display:flex; gap:0.3rem; margin-bottom:0.8rem; align-items:center;">
+                        <span style="font-size:0.6rem;color:var(--text-muted);">AI Engine:</span>
+                        <select id="ai-engine-select" style="background:var(--bg-input);border:1px solid var(--border-color);border-radius:40px;padding:0.1rem 0.8rem;color:var(--text-primary);font-size:0.7rem;">
+                            <option value="local">🧠 Local (Free)</option>
+                            <option value="openai">☁️ OpenAI (API Key)</option>
+                        </select>
+                        <input type="password" id="openai-key-input" placeholder="sk-..." style="display:none;background:var(--bg-input);border:1px solid var(--border-color);border-radius:40px;padding:0.1rem 0.8rem;color:var(--text-primary);font-size:0.7rem;width:120px;" />
+                    </div>
+                    <div id="ai-chat-container" style="display:flex;flex-direction:column;flex:1;min-height:200px;background:var(--bg-input);border-radius:var(--radius-sm);border:1px solid var(--border-color);overflow:hidden;">
+                        <div id="ai-messages" style="flex:1;padding:0.8rem;overflow-y:auto;font-size:0.85rem;line-height:1.6;">
+                            <div class="ai-msg assistant">👋 Ask me anything about your document. I can summarize, extract clauses, or answer questions.</div>
+                        </div>
+                        <div style="display:flex;gap:0.5rem;padding:0.5rem;border-top:1px solid var(--border-color);">
+                            <input type="text" id="ai-prompt-input" placeholder="Ask about this document..." style="flex:1;background:transparent;border:none;color:var(--text-primary);outline:none;font-size:0.85rem;" />
+                            <button id="ai-send-btn" class="tool-btn" style="background:var(--accent);color:#fff;border:none;">Send</button>
+                        </div>
+                    </div>
+                    <div id="ai-status" style="font-size:0.6rem;color:var(--text-muted);margin-top:0.3rem;">✅ Local AI ready (loads on first use)</div>
+                </div>
+
+                <!-- OCR Panel -->
+                <div class="panel-content" id="panel-ocr">
+                    <button id="ocr-run-btn" class="tool-btn" style="width:100%;border-color:var(--accent);color:var(--accent);">🔍 Run OCR on Current Document</button>
+                    <div id="ocr-status" style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;">OCR will extract text from scanned images.</div>
+                    <div id="ocr-result" style="margin-top:0.5rem;font-size:0.8rem;max-height:200px;overflow-y:auto;background:var(--bg-input);padding:0.5rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);display:none;"></div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <span id="status-text">✅ Ready</span>
+            <span id="page-info" style="margin-left:auto;">0 pages</span>
+        </footer>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
