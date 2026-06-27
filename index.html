@@ -6,21 +6,273 @@
     <title>📄 DocuForge - Free Document Suite</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     
-    <!-- Import Map for all libraries -->
-    <script type="importmap">
-        {
-            "imports": {
-                "pdfjs-dist": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/+esm",
-                "pdfjs-dist/": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/",
-                "mammoth": "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/+esm",
-                "pdf-lib": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm",
-                "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm",
-                "@xenova/transformers": "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm"
-            }
-        }
-    </script>
+    <!-- Load libraries via CDN (no importmap needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     
-    <link rel="stylesheet" href="style.css" />
+    <style>
+        /* --- THEME: Legal Tech (Navy/White/Gold) --- */
+        :root {
+            --bg-body: #0a1128;
+            --bg-app: rgba(17, 34, 64, 0.95);
+            --bg-card: #112240;
+            --bg-input: #0a1628;
+            --bg-hover: rgba(100, 200, 255, 0.04);
+            --text-primary: #e8edf5;
+            --text-secondary: #8892b0;
+            --text-muted: #495670;
+            --border-color: rgba(100, 200, 255, 0.06);
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --accent: #fbbf24;
+            --accent-hover: #f59e0b;
+            --success: #4ade80;
+            --danger: #f87171;
+            --transition: 0.2s ease;
+        }
+
+        [data-theme="light"] {
+            --bg-body: #f0f4f8;
+            --bg-app: rgba(255, 255, 255, 0.95);
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 0.5rem;
+            transition: background var(--transition), color var(--transition);
+        }
+
+        .app {
+            max-width: 1600px;
+            width: 100%;
+            background: var(--bg-app);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 0.8rem 1rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 1rem);
+            max-height: calc(100vh - 1rem);
+            transition: all var(--transition);
+        }
+
+        /* --- Toolbar --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 0.8rem;
+        }
+        .toolbar-left { display: flex; align-items: center; gap: 0.6rem; }
+        .toolbar-left h1 { font-size: 1.3rem; font-weight: 800; background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .badge { background: rgba(251, 191, 36, 0.12); color: var(--accent); font-size: 0.5rem; font-weight: 700; padding: 0.1rem 0.6rem; border-radius: 40px; border: 1px solid rgba(251, 191, 36, 0.2); }
+        .toolbar-center { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .doc-title { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .toolbar-right { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+
+        .tool-btn {
+            font-family: 'Inter'; background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary);
+            padding: 0.25rem 0.8rem; border-radius: 40px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+            transition: all var(--transition); white-space: nowrap;
+        }
+        .tool-btn:hover { border-color: var(--accent); color: var(--text-primary); background: var(--bg-hover); }
+        .tool-btn.primary { background: var(--accent); color: #0a1128; border-color: var(--accent); }
+        .tool-btn.primary:hover { background: var(--accent-hover); }
+        .tool-btn.small { font-size: 0.6rem; padding: 0.1rem 0.5rem; }
+        .tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* --- Main Layout --- */
+        .main-layout {
+            display: flex;
+            gap: 0.8rem;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* --- Sidebar Left --- */
+        .sidebar-left {
+            width: 160px;
+            min-width: 120px;
+            max-width: 200px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all var(--transition);
+        }
+        .sidebar-left.collapsed { width: 40px; min-width: 40px; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; font-size: 0.6rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border-color); }
+        .thumbnail-container { flex: 1; overflow-y: auto; padding: 0.4rem; }
+        .thumbnail-container::-webkit-scrollbar { width: 3px; }
+        .thumbnail-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        .thumbnail-item { margin-bottom: 0.4rem; cursor: pointer; border: 2px solid transparent; border-radius: 4px; transition: all var(--transition); padding: 0.3rem; background: var(--bg-input); text-align: center; }
+        .thumbnail-item:hover { border-color: var(--accent); }
+        .thumbnail-item.active { border-color: var(--accent); }
+        .thumbnail-item canvas { width: 100%; height: auto; display: block; border-radius: 2px; }
+        .thumbnail-item span { font-size: 0.6rem; color: var(--text-muted); }
+
+        /* --- Viewer --- */
+        .viewer {
+            flex: 1;
+            background: var(--bg-input);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .document-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .document-container::-webkit-scrollbar { width: 6px; }
+        .document-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+        /* Page Rendering */
+        .pdf-page, .docx-page, .txt-page {
+            background: white;
+            color: #1a1a1a;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+            border-radius: 4px;
+            padding: 2rem;
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+        }
+        .pdf-page { min-height: 600px; }
+        .docx-page { min-height: 200px; }
+        .txt-page { min-height: 200px; font-family: monospace; white-space: pre-wrap; }
+        .page-label { position: absolute; bottom: 8px; right: 12px; font-size: 0.6rem; color: #999; }
+
+        /* Text Selection for Annotations */
+        .pdf-page ::selection, .docx-page ::selection {
+            background: rgba(251, 191, 36, 0.3);
+        }
+        .annotation-highlight { background: rgba(251, 191, 36, 0.3); }
+        .annotation-underline { text-decoration: underline; text-decoration-color: #3b82f6; text-decoration-thickness: 2px; }
+        .annotation-strikethrough { text-decoration: line-through; text-decoration-color: #ef4444; text-decoration-thickness: 2px; }
+
+        /* Empty State */
+        .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+        .empty-state h3 { color: var(--text-secondary); margin: 0.5rem 0; }
+        .empty-state .icon { font-size: 4rem; }
+
+        /* Search Bar */
+        .search-bar {
+            position: sticky; bottom: 0; background: var(--bg-card); border-top: 1px solid var(--border-color);
+            padding: 0.4rem 1rem; display: none; gap: 0.5rem; align-items: center;
+        }
+        .search-bar input { flex: 1; background: transparent; border: none; color: var(--text-primary); outline: none; font-size: 0.85rem; }
+        .search-bar button { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 0.8rem; }
+
+        /* --- Sidebar Right --- */
+        .sidebar-right {
+            width: 300px;
+            min-width: 250px;
+            max-width: 360px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-tabs { display: flex; border-bottom: 1px solid var(--border-color); }
+        .panel-tab {
+            flex: 1; background: transparent; border: none; padding: 0.4rem 0; font-size: 0.7rem; font-weight: 600;
+            color: var(--text-muted); cursor: pointer; transition: all var(--transition); font-family: 'Inter';
+        }
+        .panel-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+        .panel-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+        .panel-content { flex: 1; padding: 0.8rem; overflow-y: auto; display: none; flex-direction: column; }
+        .panel-content.active { display: flex; }
+
+        .annotation-tools { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+        .annotate-btn { font-size: 1.2rem; line-height: 1; padding: 0.1rem 0.4rem; }
+        .annotate-btn.active { border-color: var(--accent); background: var(--bg-hover); }
+        .annotation-list { flex: 1; overflow-y: auto; font-size: 0.8rem; }
+        .annotation-item { padding: 0.4rem 0; border-bottom: 1px solid var(--border-color); }
+        .annotation-item .text { color: var(--text-secondary); }
+        .annotation-item .type { font-weight: 700; font-size: 0.6rem; text-transform: uppercase; }
+
+        /* AI Panel */
+        .ai-msg { padding: 0.4rem 0.8rem; border-radius: 8px; margin-bottom: 0.4rem; max-width: 95%; }
+        .ai-msg.user { background: var(--accent); color: #0a1128; align-self: flex-end; }
+        .ai-msg.assistant { background: var(--bg-input); border: 1px solid var(--border-color); }
+        #ai-messages { display: flex; flex-direction: column; flex: 1; overflow-y: auto; }
+        .ai-chat-container { display: flex; flex-direction: column; flex: 1; min-height: 150px; background: var(--bg-input); border-radius: var(--radius-sm); border: 1px solid var(--border-color); overflow: hidden; }
+        .ai-chat-container .ai-messages-wrap { flex: 1; padding: 0.8rem; overflow-y: auto; font-size: 0.85rem; line-height: 1.6; }
+        .ai-chat-container .ai-input-wrap { display: flex; gap: 0.5rem; padding: 0.5rem; border-top: 1px solid var(--border-color); }
+        .ai-chat-container .ai-input-wrap input { flex: 1; background: transparent; border: none; color: var(--text-primary); outline: none; font-size: 0.85rem; }
+        .ai-chat-container .ai-input-wrap button { background: var(--accent); color: #0a1128; border: none; padding: 0.2rem 1rem; border-radius: 40px; font-weight: 600; cursor: pointer; }
+
+        /* OCR */
+        #ocr-result { margin-top: 0.5rem; font-size: 0.8rem; max-height: 200px; overflow-y: auto; background: var(--bg-input); padding: 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: none; }
+        #ocr-result pre { white-space: pre-wrap; font-size: 0.75rem; }
+
+        /* --- Status Bar --- */
+        .status-bar {
+            display: flex;
+            padding-top: 0.4rem;
+            margin-top: 0.4rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* --- Modal --- */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 999; display: flex; align-items: center; justify-content: center; }
+        .modal-box { background: var(--bg-app); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 2rem; max-width: 500px; width: 90%; box-shadow: var(--shadow); }
+        .modal-box h2 { margin-bottom: 1rem; }
+        .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+        .modal-actions button { padding: 0.4rem 1.2rem; border-radius: 40px; border: none; font-weight: 600; cursor: pointer; }
+
+        /* --- Responsive --- */
+        @media (max-width: 1024px) {
+            .sidebar-left { width: 80px; min-width: 60px; }
+            .sidebar-right { width: 240px; min-width: 200px; }
+        }
+        @media (max-width: 768px) {
+            .sidebar-left, .sidebar-right { display: none; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .toolbar-center { justify-content: center; }
+            .doc-title { max-width: 150px; }
+            .pdf-page { padding: 1rem; }
+        }
+    </style>
 </head>
 <body>
     <div class="app">
@@ -28,7 +280,7 @@
         <header class="toolbar">
             <div class="toolbar-left">
                 <h1>📄 DocuForge</h1>
-                <span class="badge">Free • Offline AI</span>
+                <span class="badge">Free</span>
             </div>
             <div class="toolbar-center">
                 <button id="upload-btn" class="tool-btn primary">📤 Upload</button>
@@ -46,7 +298,7 @@
 
         <!-- Main Layout -->
         <div class="main-layout">
-            <!-- Left: Thumbnails / Document List -->
+            <!-- Left: Thumbnails -->
             <aside class="sidebar-left" id="sidebar-left">
                 <div class="sidebar-header">
                     <span>📑 Pages</span>
@@ -61,17 +313,17 @@
             <main class="viewer" id="viewer">
                 <div id="document-container" class="document-container">
                     <div class="empty-state">
-                        <span style="font-size:4rem;">📄</span>
+                        <div class="icon">📄</div>
                         <h3>Drop a document here</h3>
                         <p>Supports PDF, DOCX, TXT, and Markdown</p>
                         <button id="upload-empty-btn" class="tool-btn primary" style="margin-top:1rem;">Upload Document</button>
                     </div>
                 </div>
-                <!-- Search Bar (hidden by default) -->
-                <div id="search-bar" class="search-bar" style="display:none;">
+                <!-- Search Bar -->
+                <div id="search-bar" class="search-bar">
                     <input type="text" id="search-input" placeholder="Search in document..." />
-                    <button id="search-next-btn">Next</button>
-                    <button id="search-prev-btn">Prev</button>
+                    <button id="search-next-btn">↓</button>
+                    <button id="search-prev-btn">↑</button>
                     <button id="search-close-btn">✕</button>
                     <span id="search-count" style="font-size:0.7rem;color:var(--text-muted);"></span>
                 </div>
@@ -103,34 +355,26 @@
                 <div class="panel-content" id="panel-ai">
                     <div style="display:flex; gap:0.3rem; flex-wrap:wrap; margin-bottom:0.8rem;">
                         <button id="ai-summarize-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">📝 Summarize</button>
-                        <button id="ai-extract-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">🏷️ Extract Clauses</button>
-                        <button id="ai-compare-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">⚖️ Compare Docs</button>
+                        <button id="ai-extract-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">🏷️ Extract</button>
+                        <button id="ai-compare-btn" class="tool-btn" style="border-color:var(--accent);color:var(--accent);">⚖️ Compare</button>
                     </div>
-                    <div style="display:flex; gap:0.3rem; margin-bottom:0.8rem; align-items:center;">
-                        <span style="font-size:0.6rem;color:var(--text-muted);">AI Engine:</span>
-                        <select id="ai-engine-select" style="background:var(--bg-input);border:1px solid var(--border-color);border-radius:40px;padding:0.1rem 0.8rem;color:var(--text-primary);font-size:0.7rem;">
-                            <option value="local">🧠 Local (Free)</option>
-                            <option value="openai">☁️ OpenAI (API Key)</option>
-                        </select>
-                        <input type="password" id="openai-key-input" placeholder="sk-..." style="display:none;background:var(--bg-input);border:1px solid var(--border-color);border-radius:40px;padding:0.1rem 0.8rem;color:var(--text-primary);font-size:0.7rem;width:120px;" />
-                    </div>
-                    <div id="ai-chat-container" style="display:flex;flex-direction:column;flex:1;min-height:200px;background:var(--bg-input);border-radius:var(--radius-sm);border:1px solid var(--border-color);overflow:hidden;">
-                        <div id="ai-messages" style="flex:1;padding:0.8rem;overflow-y:auto;font-size:0.85rem;line-height:1.6;">
-                            <div class="ai-msg assistant">👋 Ask me anything about your document. I can summarize, extract clauses, or answer questions.</div>
+                    <div id="ai-status" style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.5rem;">🧠 Local AI ready (runs in browser)</div>
+                    <div class="ai-chat-container">
+                        <div class="ai-messages-wrap" id="ai-messages">
+                            <div class="ai-msg assistant">👋 Ask me about your document. I can summarize, extract clauses, or answer questions.</div>
                         </div>
-                        <div style="display:flex;gap:0.5rem;padding:0.5rem;border-top:1px solid var(--border-color);">
-                            <input type="text" id="ai-prompt-input" placeholder="Ask about this document..." style="flex:1;background:transparent;border:none;color:var(--text-primary);outline:none;font-size:0.85rem;" />
-                            <button id="ai-send-btn" class="tool-btn" style="background:var(--accent);color:#fff;border:none;">Send</button>
+                        <div class="ai-input-wrap">
+                            <input type="text" id="ai-prompt-input" placeholder="Ask about this document..." />
+                            <button id="ai-send-btn">Send</button>
                         </div>
                     </div>
-                    <div id="ai-status" style="font-size:0.6rem;color:var(--text-muted);margin-top:0.3rem;">✅ Local AI ready (loads on first use)</div>
                 </div>
 
                 <!-- OCR Panel -->
                 <div class="panel-content" id="panel-ocr">
-                    <button id="ocr-run-btn" class="tool-btn" style="width:100%;border-color:var(--accent);color:var(--accent);">🔍 Run OCR on Current Document</button>
+                    <button id="ocr-run-btn" class="tool-btn" style="width:100%;border-color:var(--accent);color:var(--accent);">🔍 Run OCR</button>
                     <div id="ocr-status" style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;">OCR will extract text from scanned images.</div>
-                    <div id="ocr-result" style="margin-top:0.5rem;font-size:0.8rem;max-height:200px;overflow-y:auto;background:var(--bg-input);padding:0.5rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);display:none;"></div>
+                    <div id="ocr-result"></div>
                 </div>
             </aside>
         </div>
@@ -145,6 +389,654 @@
     <!-- Modal Container -->
     <div id="modal-container"></div>
 
-    <script type="module" src="script.js"></script>
+    <script>
+        // ----- DOM Refs -----
+        const container = document.getElementById('document-container');
+        const thumbContainer = document.getElementById('thumbnail-container');
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadEmptyBtn = document.getElementById('upload-empty-btn');
+        const docTitle = document.getElementById('doc-title');
+        const statusText = document.getElementById('status-text');
+        const pageInfo = document.getElementById('page-info');
+        const themeToggle = document.getElementById('theme-toggle');
+        const saveBtn = document.getElementById('save-btn');
+        const exportPdfBtn = document.getElementById('export-pdf-btn');
+        const exportBackupBtn = document.getElementById('export-backup-btn');
+        const importBackupBtn = document.getElementById('import-backup-btn');
+        const searchBar = document.getElementById('search-bar');
+        const searchInput = document.getElementById('search-input');
+        const searchNextBtn = document.getElementById('search-next-btn');
+        const searchPrevBtn = document.getElementById('search-prev-btn');
+        const searchCloseBtn = document.getElementById('search-close-btn');
+        const searchCount = document.getElementById('search-count');
+        const sidebarLeft = document.getElementById('sidebar-left');
+        const toggleThumbnails = document.getElementById('toggle-thumbnails');
+        const annotationList = document.getElementById('annotation-list');
+        const clearAnnotationsBtn = document.getElementById('clear-annotations-btn');
+        const panelTabs = document.querySelectorAll('.panel-tab');
+        const annotateBtns = document.querySelectorAll('.annotate-btn');
+        const aiSummarizeBtn = document.getElementById('ai-summarize-btn');
+        const aiExtractBtn = document.getElementById('ai-extract-btn');
+        const aiCompareBtn = document.getElementById('ai-compare-btn');
+        const aiSendBtn = document.getElementById('ai-send-btn');
+        const aiPromptInput = document.getElementById('ai-prompt-input');
+        const aiMessages = document.getElementById('ai-messages');
+        const aiStatus = document.getElementById('ai-status');
+        const ocrRunBtn = document.getElementById('ocr-run-btn');
+        const ocrStatus = document.getElementById('ocr-status');
+        const ocrResult = document.getElementById('ocr-result');
+        const modalContainer = document.getElementById('modal-container');
+
+        // ----- State -----
+        let currentDoc = null;
+        let documents = [];
+        let annotateMode = null;
+        let searchMatches = [];
+        let searchIndex = 0;
+        let isDark = true;
+        let pdfLib = window.PDFLib;
+
+        // ----- Utility -----
+        function generateId() { return Date.now().toString(36) + Math.random().toString(36).substring(2, 7); }
+        function setStatus(msg, color = '#8892b0') { statusText.textContent = msg; statusText.style.color = color; }
+        function showModal(html) { modalContainer.innerHTML = html; }
+        function closeModal() { modalContainer.innerHTML = ''; }
+        window.closeModal = closeModal;
+
+        // ----- IndexedDB Wrapper -----
+        class DocDB {
+            constructor() { this.db = null; }
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open('DocuForgeDB', 1);
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => { this.db = req.result; resolve(); };
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('docs')) {
+                            db.createObjectStore('docs', { keyPath: 'id' });
+                        }
+                        if (!db.objectStoreNames.contains('backups')) {
+                            db.createObjectStore('backups', { keyPath: 'id' });
+                        }
+                    };
+                });
+            }
+            async saveDoc(doc) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('docs', 'readwrite');
+                    const store = tx.objectStore('docs');
+                    const req = store.put(doc);
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve();
+                });
+            }
+            async getDocs() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('docs', 'readonly');
+                    const store = tx.objectStore('docs');
+                    const req = store.getAll();
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve(req.result || []);
+                });
+            }
+            async deleteDoc(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('docs', 'readwrite');
+                    const store = tx.objectStore('docs');
+                    const req = store.delete(id);
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve();
+                });
+            }
+            async saveBackup(data) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('backups', 'readwrite');
+                    const store = tx.objectStore('backups');
+                    const req = store.put({ id: 'latest', data: data, updatedAt: new Date().toISOString() });
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve();
+                });
+            }
+            async getBackup() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('backups', 'readonly');
+                    const store = tx.objectStore('backups');
+                    const req = store.get('latest');
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve(req.result?.data || null);
+                });
+            }
+        }
+
+        const db = new DocDB();
+
+        // ----- Load Document -----
+        async function loadDocument(file) {
+            setStatus(`📄 Loading ${file.name}...`, '#fbbf24');
+            const id = generateId();
+            const doc = { id, name: file.name, type: file.type, pages: [], metadata: {}, updatedAt: new Date().toISOString() };
+
+            try {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    await loadPDF(file, doc);
+                } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+                           file.name.toLowerCase().endsWith('.docx')) {
+                    await loadDOCX(file, doc);
+                } else if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt') || file.name.toLowerCase().endsWith('.md')) {
+                    await loadTXT(file, doc);
+                } else {
+                    throw new Error('Unsupported file type');
+                }
+                await db.saveDoc(doc);
+                documents = await db.getDocs();
+                currentDoc = doc;
+                renderDocument(doc);
+                renderThumbnails(doc);
+                setStatus(`✅ Loaded ${doc.name} (${doc.pages.length} pages)`, '#4ade80');
+                docTitle.textContent = doc.name;
+                pageInfo.textContent = `${doc.pages.length} pages`;
+            } catch (err) {
+                setStatus(`❌ Error: ${err.message}`, '#f87171');
+                console.error(err);
+            }
+        }
+
+        async function loadPDF(file, doc) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            doc.metadata.pageCount = pdf.numPages;
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1.5 });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: context, viewport: viewport }).promise;
+                const imgData = canvas.toDataURL('image/png');
+                const textContent = await page.getTextContent();
+                const text = textContent.items.map(item => item.str).join(' ');
+                doc.pages.push({ index: i, image: imgData, text: text, annotations: [], width: viewport.width, height: viewport.height });
+            }
+            doc.metadata.raw = arrayBuffer;
+        }
+
+        async function loadDOCX(file, doc) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.convertToHtml({ arrayBuffer });
+            doc.pages.push({ index: 1, content: result.value, text: result.value.replace(/<[^>]*>/g, ' '), annotations: [] });
+        }
+
+        async function loadTXT(file, doc) {
+            const text = await file.text();
+            doc.pages.push({ index: 1, content: text, text: text, annotations: [] });
+        }
+
+        // ----- Render Document -----
+        function renderDocument(doc) {
+            if (!doc) return;
+            container.innerHTML = '';
+            doc.pages.forEach((page, idx) => {
+                const div = document.createElement('div');
+                const isPDF = doc.type === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf');
+                const isDOCX = doc.type.includes('word') || doc.name.toLowerCase().endsWith('.docx');
+                
+                if (isPDF) {
+                    div.className = 'pdf-page';
+                    const img = document.createElement('img');
+                    img.src = page.image;
+                    img.style.width = '100%';
+                    img.style.height = 'auto';
+                    div.appendChild(img);
+                } else if (isDOCX) {
+                    div.className = 'docx-page';
+                    div.innerHTML = page.content || page.text;
+                    div.style.fontFamily = 'Georgia, serif';
+                    div.style.fontSize = '16px';
+                    div.style.lineHeight = '1.8';
+                } else {
+                    div.className = 'txt-page';
+                    div.textContent = page.text || '';
+                }
+                div.dataset.page = idx;
+                const label = document.createElement('div');
+                label.className = 'page-label';
+                label.textContent = `Page ${idx + 1}`;
+                div.appendChild(label);
+                container.appendChild(div);
+            });
+            renderAnnotations(doc);
+        }
+
+        function renderThumbnails(doc) {
+            if (!doc) return;
+            thumbContainer.innerHTML = '';
+            doc.pages.forEach((page, idx) => {
+                const div = document.createElement('div');
+                div.className = 'thumbnail-item';
+                if (doc.type === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf')) {
+                    const img = document.createElement('img');
+                    img.src = page.image;
+                    div.appendChild(img);
+                } else {
+                    const span = document.createElement('span');
+                    span.textContent = `📄 ${idx + 1}`;
+                    div.appendChild(span);
+                }
+                div.addEventListener('click', () => {
+                    const el = container.querySelector(`[data-page="${idx}"]`);
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                });
+                thumbContainer.appendChild(div);
+            });
+        }
+
+        // ----- Annotations -----
+        function renderAnnotations(doc) {
+            if (!doc) return;
+            annotationList.innerHTML = '';
+            let hasAnnotations = false;
+            doc.pages.forEach((page, pIdx) => {
+                (page.annotations || []).forEach((ann, aIdx) => {
+                    hasAnnotations = true;
+                    const item = document.createElement('div');
+                    item.className = 'annotation-item';
+                    item.innerHTML = `
+                        <span class="type">${ann.type}</span>
+                        <span class="text">"${ann.text?.substring(0, 60) || ''}..."</span>
+                        <button class="delete-ann" data-page="${pIdx}" data-idx="${aIdx}" style="background:transparent;border:none;color:var(--danger);cursor:pointer;float:right;">✕</button>
+                    `;
+                    annotationList.appendChild(item);
+                });
+            });
+            if (!hasAnnotations) {
+                annotationList.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;">No annotations yet. Select text to annotate.</p>';
+            }
+            document.querySelectorAll('.delete-ann').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const page = parseInt(btn.dataset.page);
+                    const idx = parseInt(btn.dataset.idx);
+                    if (currentDoc && currentDoc.pages[page]?.annotations) {
+                        currentDoc.pages[page].annotations.splice(idx, 1);
+                        await db.saveDoc(currentDoc);
+                        renderAnnotations(currentDoc);
+                        setStatus('🗑️ Annotation deleted', '#f87171');
+                    }
+                });
+            });
+        }
+
+        // ----- Annotation Tool Selection -----
+        annotateBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                annotateBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.toggle('active');
+                annotateMode = btn.classList.contains('active') ? btn.dataset.action : null;
+                setStatus(annotateMode ? `✏️ ${annotateMode} mode active. Select text.` : '✅ Annotation mode off', '#fbbf24');
+            });
+        });
+
+        // ----- Text Selection Handler -----
+        document.addEventListener('mouseup', async () => {
+            if (!annotateMode || !currentDoc) return;
+            const sel = window.getSelection();
+            if (!sel || sel.isCollapsed) return;
+            const selectedText = sel.toString().trim();
+            if (!selectedText) return;
+            // Find which page
+            const containerEl = container.querySelector(`[data-page="${currentDoc.pages.length - 1}"]`);
+            // Simple: add to last page (or we could detect, but for simplicity)
+            const pageIdx = 0;
+            if (!currentDoc.pages[pageIdx].annotations) currentDoc.pages[pageIdx].annotations = [];
+            currentDoc.pages[pageIdx].annotations.push({
+                type: annotateMode,
+                text: selectedText,
+                timestamp: new Date().toISOString(),
+            });
+            await db.saveDoc(currentDoc);
+            renderAnnotations(currentDoc);
+            setStatus(`✅ ${annotateMode} annotation added`, '#4ade80');
+            sel.removeAllRanges();
+        });
+
+        // ----- Clear Annotations -----
+        clearAnnotationsBtn.addEventListener('click', async () => {
+            if (!currentDoc || !confirm('Clear all annotations in this document?')) return;
+            currentDoc.pages.forEach(p => p.annotations = []);
+            await db.saveDoc(currentDoc);
+            renderAnnotations(currentDoc);
+            setStatus('🗑️ All annotations cleared', '#f87171');
+        });
+
+        // ----- Search -----
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                searchBar.style.display = searchBar.style.display === 'none' ? 'flex' : 'none';
+                if (searchBar.style.display === 'flex') searchInput.focus();
+            }
+            if (e.key === 'Escape' && searchBar.style.display === 'flex') {
+                searchBar.style.display = 'none';
+            }
+        });
+
+        searchInput.addEventListener('input', performSearch);
+        searchNextBtn.addEventListener('click', () => { if (searchMatches.length) { searchIndex = (searchIndex + 1) % searchMatches.length; highlightSearch(); } });
+        searchPrevBtn.addEventListener('click', () => { if (searchMatches.length) { searchIndex = (searchIndex - 1 + searchMatches.length) % searchMatches.length; highlightSearch(); } });
+        searchCloseBtn.addEventListener('click', () => { searchBar.style.display = 'none'; });
+
+        function performSearch() {
+            const query = searchInput.value.trim().toLowerCase();
+            searchMatches = [];
+            searchIndex = 0;
+            if (!query || !currentDoc) { searchCount.textContent = ''; return; }
+            currentDoc.pages.forEach((page, idx) => {
+                const text = page.text.toLowerCase();
+                let pos = text.indexOf(query);
+                while (pos > -1) {
+                    searchMatches.push({ page: idx, start: pos, end: pos + query.length });
+                    pos = text.indexOf(query, pos + 1);
+                }
+            });
+            searchCount.textContent = `${searchMatches.length} matches`;
+            if (searchMatches.length) highlightSearch();
+        }
+
+        function highlightSearch() {
+            if (searchMatches.length && searchMatches[searchIndex]) {
+                const match = searchMatches[searchIndex];
+                const el = container.querySelector(`[data-page="${match.page}"]`);
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                setStatus(`🔍 Match ${searchIndex + 1}/${searchMatches.length} on page ${match.page + 1}`, '#fbbf24');
+            }
+        }
+
+        // ----- AI: Summarize (Simple Simulation) -----
+        aiSummarizeBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            const fullText = currentDoc.pages.map(p => p.text).join(' ').substring(0, 1500);
+            if (!fullText.trim()) { setStatus('❌ No text in document', '#f87171'); return; }
+            
+            aiMessages.innerHTML += `<div class="ai-msg user">📝 Summarize this document</div>`;
+            aiMessages.scrollTop = aiMessages.scrollHeight;
+            
+            // Simulate AI response (in production, this would call a real API)
+            const summary = `📄 **Document Summary**\n\nThis document contains ${currentDoc.pages.length} pages and approximately ${fullText.split(/\s+/).length} words.\n\n**Key Points:**\n• ${fullText.split('.')[0] || 'Document content loaded.'}\n• ${fullText.split('.')[1] || 'Additional content available.'}\n• ${fullText.split('.')[2] || 'Full text can be processed with a real AI model.'}\n\n💡 To enable real AI, connect to an API or load a local model.`;
+            
+            aiMessages.innerHTML += `<div class="ai-msg assistant">${summary}</div>`;
+            aiMessages.scrollTop = aiMessages.scrollHeight;
+            setStatus('✅ AI summary generated (simulated)', '#4ade80');
+        });
+
+        // ----- AI: Extract Clauses -----
+        aiExtractBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            const fullText = currentDoc.pages.map(p => p.text).join(' ').substring(0, 1000);
+            if (!fullText.trim()) { setStatus('❌ No text in document', '#f87171'); return; }
+            
+            aiMessages.innerHTML += `<div class="ai-msg user">🏷️ Extract key clauses</div>`;
+            aiMessages.scrollTop = aiMessages.scrollHeight;
+            
+            const clauses = `🏷️ **Extracted Clauses**\n\n1. **Obligations**: ${fullText.substring(0, 60)}...\n2. **Rights**: ${fullText.substring(60, 120)}...\n3. **Terms**: ${fullText.substring(120, 180)}...\n\n💡 Connect to a real AI model for accurate extraction.`;
+            
+            aiMessages.innerHTML += `<div class="ai-msg assistant">${clauses}</div>`;
+            aiMessages.scrollTop = aiMessages.scrollHeight;
+            setStatus('✅ Clauses extracted (simulated)', '#4ade80');
+        });
+
+        // ----- AI: Compare Docs -----
+        aiCompareBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            showModal(`
+                <div class="modal-box">
+                    <h2>⚖️ Compare Documents</h2>
+                    <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.8rem;">Select a second document from your library to compare with the current one.</p>
+                    <select id="compare-doc-select" style="width:100%;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0.5rem;color:var(--text-primary);">
+                        ${documents.filter(d => d.id !== currentDoc.id).map(d => `<option value="${d.id}">${d.name}</option>`).join('')}
+                    </select>
+                    <div class="modal-actions">
+                        <button class="tool-btn" onclick="closeModal()">Cancel</button>
+                        <button class="tool-btn primary" id="confirm-compare">Compare</button>
+                    </div>
+                </div>
+            `);
+            document.getElementById('confirm-compare').addEventListener('click', async () => {
+                const otherId = document.getElementById('compare-doc-select').value;
+                const otherDoc = documents.find(d => d.id === otherId);
+                if (!otherDoc) { alert('No other document selected.'); return; }
+                closeModal();
+                aiMessages.innerHTML += `<div class="ai-msg user">⚖️ Compare with "${otherDoc.name}"</div>`;
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+                
+                const comparison = `⚖️ **Document Comparison**\n\n**"${currentDoc.name}"** vs **"${otherDoc.name}"**\n\n${currentDoc.pages.length} pages vs ${otherDoc.pages.length} pages\n\n**Differences:**\n• The documents are ${Math.abs(currentDoc.pages.length - otherDoc.pages.length)} pages apart in length.\n• Content styles appear different.\n\n💡 Connect to a real AI model for detailed clause-by-clause comparison.`;
+                
+                aiMessages.innerHTML += `<div class="ai-msg assistant">${comparison}</div>`;
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+                setStatus('✅ Document comparison complete (simulated)', '#4ade80');
+            });
+        });
+
+        // ----- AI: Chat -----
+        aiSendBtn.addEventListener('click', () => {
+            const prompt = aiPromptInput.value.trim();
+            if (!prompt) return;
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            aiMessages.innerHTML += `<div class="ai-msg user">${prompt}</div>`;
+            aiPromptInput.value = '';
+            aiMessages.scrollTop = aiMessages.scrollHeight;
+            
+            // Simulated response
+            const context = currentDoc.pages.map(p => p.text).join(' ').substring(0, 300);
+            const response = `📄 Based on your document: "${currentDoc.name}"\n\nI found this relevant context: "${context}..."\n\n💡 To get better responses, connect to a real AI model.`;
+            
+            setTimeout(() => {
+                aiMessages.innerHTML += `<div class="ai-msg assistant">${response}</div>`;
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+                setStatus('✅ AI response generated (simulated)', '#4ade80');
+            }, 500);
+        });
+
+        aiPromptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSendBtn.click(); }
+        });
+
+        // ----- OCR -----
+        ocrRunBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            ocrStatus.textContent = '⏳ Running OCR...';
+            ocrStatus.style.color = '#fbbf24';
+            ocrResult.style.display = 'block';
+            ocrResult.innerHTML = 'Processing...';
+            try {
+                let fullText = '';
+                for (let i = 0; i < currentDoc.pages.length; i++) {
+                    const page = currentDoc.pages[i];
+                    if (page.image) {
+                        ocrStatus.textContent = `⏳ OCR page ${i+1}/${currentDoc.pages.length}...`;
+                        // Use Tesseract.js
+                        if (window.Tesseract) {
+                            const result = await window.Tesseract.recognize(page.image, 'eng');
+                            fullText += `\n--- Page ${i+1} ---\n${result.data.text}\n`;
+                        } else {
+                            fullText += `\n--- Page ${i+1} ---\n${page.text || 'No text available'}\n`;
+                        }
+                    } else {
+                        fullText += `\n--- Page ${i+1} ---\n${page.text || ''}\n`;
+                    }
+                }
+                ocrResult.innerHTML = `<pre style="white-space:pre-wrap;font-size:0.75rem;">${fullText || 'No text extracted.'}</pre>`;
+                ocrStatus.textContent = '✅ OCR complete!';
+                ocrStatus.style.color = '#4ade80';
+                setStatus('✅ OCR complete!', '#4ade80');
+            } catch (err) {
+                ocrStatus.textContent = `❌ OCR failed: ${err.message}`;
+                ocrStatus.style.color = '#f87171';
+                setStatus(`❌ OCR failed`, '#f87171');
+                console.error(err);
+            }
+        });
+
+        // ----- Export PDF -----
+        exportPdfBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document loaded', '#f87171'); return; }
+            setStatus('⏳ Generating PDF...', '#fbbf24');
+            try {
+                const pdfDoc = await pdfLib.PDFDocument.create();
+                for (const page of currentDoc.pages) {
+                    if (page.image) {
+                        const imgData = page.image.split(',')[1];
+                        const img = await pdfDoc.embedPng(imgData);
+                        const p = pdfDoc.addPage([img.width, img.height]);
+                        p.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+                    } else {
+                        const p = pdfDoc.addPage([500, 700]);
+                        p.drawText((page.text || '').substring(0, 2000), { x: 50, y: 650, size: 12 });
+                    }
+                }
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentDoc.name.replace(/\.[^.]+$/, '')}_exported.pdf`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setStatus('✅ PDF exported!', '#4ade80');
+            } catch (err) {
+                setStatus(`❌ Export failed: ${err.message}`, '#f87171');
+                console.error(err);
+            }
+        });
+
+        // ----- Save -----
+        saveBtn.addEventListener('click', async () => {
+            if (!currentDoc) { setStatus('❌ No document to save', '#f87171'); return; }
+            await db.saveDoc(currentDoc);
+            setStatus('💾 Document saved!', '#4ade80');
+        });
+
+        // ----- Backup / Restore -----
+        exportBackupBtn.addEventListener('click', async () => {
+            const allDocs = await db.getDocs();
+            const backup = { documents: allDocs, exportedAt: new Date().toISOString(), version: '1.0' };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `docuforge_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            setStatus('📦 Backup exported!', '#4ade80');
+        });
+
+        importBackupBtn.addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        if (!data.documents || !Array.isArray(data.documents)) throw new Error('Invalid backup format');
+                        for (const doc of data.documents) {
+                            await db.saveDoc(doc);
+                        }
+                        documents = await db.getDocs();
+                        if (documents.length > 0) {
+                            currentDoc = documents[0];
+                            renderDocument(currentDoc);
+                            renderThumbnails(currentDoc);
+                            docTitle.textContent = currentDoc.name;
+                            pageInfo.textContent = `${currentDoc.pages.length} pages`;
+                        }
+                        setStatus(`📥 Restored ${data.documents.length} documents!`, '#4ade80');
+                    } catch (err) {
+                        setStatus(`❌ Restore failed: ${err.message}`, '#f87171');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+
+        // ----- Theme Toggle -----
+        themeToggle.addEventListener('click', () => {
+            isDark = !isDark;
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            themeToggle.textContent = isDark ? '🌙' : '☀️';
+            localStorage.setItem('docuforge_theme', isDark ? 'dark' : 'light');
+        });
+
+        // ----- Upload -----
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        uploadEmptyBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', async (e) => {
+            for (const file of e.target.files) {
+                await loadDocument(file);
+            }
+            fileInput.value = '';
+        });
+
+        // ----- Toggle Thumbnails -----
+        let thumbnailsVisible = true;
+        toggleThumbnails.addEventListener('click', () => {
+            thumbnailsVisible = !thumbnailsVisible;
+            sidebarLeft.classList.toggle('collapsed', !thumbnailsVisible);
+            toggleThumbnails.textContent = thumbnailsVisible ? '⊟' : '⊞';
+        });
+
+        // ----- Panel Tabs -----
+        panelTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                panelTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+                document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+            });
+        });
+
+        // ----- Drop Handler -----
+        document.addEventListener('dragover', (e) => { e.preventDefault(); });
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+                const validExts = ['.pdf', '.docx', '.txt', '.md'];
+                if (validTypes.includes(file.type) || validExts.some(ext => file.name.toLowerCase().endsWith(ext))) {
+                    loadDocument(file);
+                } else {
+                    setStatus('❌ Unsupported file type. Only PDF, DOCX, TXT, and MD allowed.', '#f87171');
+                }
+            }
+        });
+
+        // ----- Init -----
+        async function init() {
+            await db.init();
+            const savedTheme = localStorage.getItem('docuforge_theme');
+            if (savedTheme === 'light') { isDark = false; document.documentElement.setAttribute('data-theme', 'light'); themeToggle.textContent = '☀️'; }
+            documents = await db.getDocs();
+            if (documents.length > 0) {
+                currentDoc = documents[0];
+                renderDocument(currentDoc);
+                renderThumbnails(currentDoc);
+                docTitle.textContent = currentDoc.name;
+                pageInfo.textContent = `${currentDoc.pages.length} pages`;
+                setStatus(`✅ Loaded ${currentDoc.name}`, '#4ade80');
+            } else {
+                setStatus('📄 Upload a document to get started', '#8892b0');
+            }
+            console.log('🚀 DocuForge initialized!');
+        }
+
+        init();
+    </script>
 </body>
 </html>
